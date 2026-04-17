@@ -1,0 +1,2769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Root Finding Methods - Comparison & Visualization</title>
+    <style>
+        /* ===== CSS RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --accent-green: #10b981;
+            --accent-orange: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-pink: #ec4899;
+            --accent-cyan: #06b6d4;
+            --border-color: #334155;
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-2: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --gradient-3: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --shadow: 0 10px 40px rgba(0,0,0,0.3);
+            --shadow-sm: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .light-mode {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #e2e8f0;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f1f5f9;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --shadow: 0 10px 40px rgba(0,0,0,0.1);
+            --shadow-sm: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            transition: all 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-blue);
+            border-radius: 4px;
+        }
+
+        /* ===== NAVIGATION ===== */
+        .navbar {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(20px);
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-brand svg {
+            width: 32px;
+            height: 32px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: var(--accent-blue);
+            color: white;
+        }
+
+        .nav-link.compare-btn {
+            background: var(--gradient-2);
+            color: white;
+            font-weight: 600;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .theme-toggle {
+            width: 44px;
+            height: 24px;
+            border-radius: 12px;
+            background: var(--border-color);
+            border: none;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .theme-toggle::after {
+            content: '🌙';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .light-mode .theme-toggle::after {
+            left: 22px;
+            content: '☀️';
+        }
+
+        /* ===== HERO SECTION ===== */
+        .hero {
+            text-align: center;
+            padding: 4rem 2rem;
+            background: var(--gradient-1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        .hero h1 {
+            font-size: 2.8rem;
+            margin-bottom: 1rem;
+            color: white;
+            position: relative;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: rgba(255,255,255,0.85);
+            max-width: 700px;
+            margin: 0 auto 2rem;
+            position: relative;
+        }
+
+        .hero-stats {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            margin-top: 2rem;
+            position: relative;
+        }
+
+        .stat {
+            text-align: center;
+            color: white;
+        }
+
+        .stat-num {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        /* ===== SECTIONS ===== */
+        .section {
+            display: none;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-title {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .section-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+
+        /* ===== METHOD CARDS GRID ===== */
+        .methods-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .method-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .method-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+        }
+
+        .method-card:nth-child(1)::before { background: var(--accent-blue); }
+        .method-card:nth-child(2)::before { background: var(--accent-green); }
+        .method-card:nth-child(3)::before { background: var(--accent-orange); }
+        .method-card:nth-child(4)::before { background: var(--accent-purple); }
+        .method-card:nth-child(5)::before { background: var(--accent-pink); }
+        .method-card:nth-child(6)::before { background: var(--accent-cyan); }
+        .method-card:nth-child(7)::before { background: var(--accent-red); }
+
+        .method-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow);
+            border-color: var(--accent-blue);
+        }
+
+        .method-card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .method-card .method-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .method-card p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .method-card .formula-preview {
+            background: var(--bg-primary);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: var(--accent-green);
+            border: 1px solid var(--border-color);
+        }
+
+        .method-card .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .tag {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .tag-bracket { background: rgba(59,130,246,0.2); color: var(--accent-blue); }
+        .tag-open { background: rgba(16,185,129,0.2); color: var(--accent-green); }
+
+        /* ===== CALCULATOR SECTION ===== */
+        .calculator-layout {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .input-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            height: fit-content;
+            position: sticky;
+            top: 80px;
+        }
+
+        .input-panel h3 {
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--gradient-1);
+            color: white;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102,126,234,0.4);
+        }
+
+        .btn-compare {
+            background: var(--gradient-2);
+            color: white;
+            width: 100%;
+            justify-content: center;
+            font-size: 1.1rem;
+            padding: 14px;
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-clear {
+            background: transparent;
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+            width: 100%;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        /* ===== RESULTS PANEL ===== */
+        .results-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .result-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .result-card h3 {
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1rem;
+        }
+
+        /* ===== FORMULA DISPLAY ===== */
+        .formula-display {
+            background: var(--bg-primary);
+            border: 2px solid var(--accent-blue);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .formula-display .formula-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .formula-display .formula-text {
+            font-family: 'Courier New', monospace;
+            font-size: 1.4rem;
+            color: var(--accent-green);
+            font-weight: 600;
+        }
+
+        /* ===== METRICS CARDS ===== */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .metric-card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .metric-card .metric-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        .metric-card .metric-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .metric-card.success .metric-value { color: var(--accent-green); }
+        .metric-card.warning .metric-value { color: var(--accent-orange); }
+        .metric-card.info .metric-value { color: var(--accent-purple); }
+
+        /* ===== ITERATION TABLE ===== */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        thead {
+            background: var(--accent-blue);
+            color: white;
+        }
+
+        th {
+            padding: 12px 15px;
+            text-align: center;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 10px 15px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+        }
+
+        tbody tr:hover {
+            background: var(--bg-card-hover);
+        }
+
+        tbody tr:nth-child(even) {
+            background: rgba(59,130,246,0.03);
+        }
+
+        tbody tr:last-child {
+            background: rgba(16,185,129,0.1);
+            font-weight: 600;
+        }
+
+        /* ===== GRAPH CANVAS ===== */
+        .graph-container {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+            position: relative;
+        }
+
+        .graph-container canvas {
+            width: 100% !important;
+            height: 350px !important;
+            border-radius: 8px;
+        }
+
+        /* ===== COMPARISON SECTION ===== */
+        .comparison-layout {
+            margin-top: 2rem;
+        }
+
+        .comparison-input {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .comparison-input h3 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            font-size: 1.3rem;
+        }
+
+        .comparison-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            align-items: end;
+        }
+
+        .comparison-results {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .comparison-side {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        .comparison-side.bisection {
+            border-top: 4px solid var(--accent-blue);
+        }
+
+        .comparison-side.newton {
+            border-top: 4px solid var(--accent-orange);
+        }
+
+        .comparison-side h3 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .comparison-side .method-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .bisection .method-badge {
+            background: rgba(59,130,246,0.2);
+            color: var(--accent-blue);
+        }
+
+        .newton .method-badge {
+            background: rgba(245,158,11,0.2);
+            color: var(--accent-orange);
+        }
+
+        /* ===== WINNER CARD ===== */
+        .winner-card {
+            background: var(--bg-card);
+            border: 2px solid var(--accent-green);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            margin-top: 2rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .winner-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--accent-green);
+        }
+
+        .comparison-table {
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        .comparison-table td {
+            padding: 12px;
+            text-align: center;
+        }
+
+        .comparison-table .criteria {
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-family: inherit;
+        }
+
+        .winner-highlight {
+            background: rgba(16,185,129,0.15);
+            border-radius: 8px;
+            color: var(--accent-green);
+            font-weight: 700;
+        }
+
+        /* ===== INFO CARDS ===== */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .info-card {
+            background: var(--bg-primary);
+            border-radius: 10px;
+            padding: 1rem;
+        }
+
+        .info-card h4 {
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .info-card ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .info-card ul li {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            padding: 3px 0;
+            padding-left: 15px;
+            position: relative;
+        }
+
+        .info-card ul li::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: var(--accent-blue);
+        }
+
+        .info-card.advantages h4 { color: var(--accent-green); }
+        .info-card.disadvantages h4 { color: var(--accent-red); }
+
+        /* ===== ERROR MESSAGE ===== */
+        .error-msg {
+            background: rgba(239,68,68,0.1);
+            border: 1px solid var(--accent-red);
+            color: var(--accent-red);
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .error-msg.show {
+            display: flex;
+        }
+
+        .success-msg {
+            background: rgba(16,185,129,0.1);
+            border: 1px solid var(--accent-green);
+            color: var(--accent-green);
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        /* ===== LOADING ===== */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border-color);
+            border-top: 4px solid var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            padding: 2rem;
+            text-align: center;
+            margin-top: 4rem;
+        }
+
+        .footer p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 968px) {
+            .calculator-layout {
+                grid-template-columns: 1fr;
+            }
+            .input-panel {
+                position: static;
+            }
+            .comparison-results {
+                grid-template-columns: 1fr;
+            }
+            .hero h1 {
+                font-size: 2rem;
+            }
+            .hero-stats {
+                gap: 1.5rem;
+            }
+            .navbar {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .nav-links {
+                justify-content: center;
+            }
+            .comparison-form {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .hero-stats {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            .methods-grid {
+                grid-template-columns: 1fr;
+            }
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .comparison-form {
+                grid-template-columns: 1fr;
+            }
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* ===== EDUCATIONAL TAB ===== */
+        .edu-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .edu-content h3 {
+            margin-bottom: 1rem;
+            color: var(--accent-blue);
+        }
+
+        .edu-content p {
+            color: var(--text-secondary);
+            margin-bottom: 0.8rem;
+            line-height: 1.7;
+        }
+
+        /* ===== ERROR GRAPH ===== */
+        .error-graph-container {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        /* ===== STEP EXPLANATION ===== */
+        .step-explanation {
+            background: var(--bg-primary);
+            border-left: 4px solid var(--accent-blue);
+            padding: 1rem 1.5rem;
+            border-radius: 0 10px 10px 0;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            line-height: 1.8;
+            display: none;
+        }
+
+        .step-explanation.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .step-explanation strong {
+            color: var(--text-primary);
+        }
+
+        .step-explanation .step-num {
+            display: inline-block;
+            background: var(--accent-blue);
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 24px;
+            font-size: 0.75rem;
+            margin-right: 6px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVIGATION -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <svg viewBox="0 0 32 32" fill="none">
+                <circle cx="16" cy="16" r="14" stroke="url(#g1)" stroke-width="3"/>
+                <path d="M8 22 Q16 6 24 22" stroke="url(#g1)" stroke-width="2.5" fill="none"/>
+                <line x1="8" y1="16" x2="24" y2="16" stroke="url(#g1)" stroke-width="1.5" stroke-dasharray="3,2"/>
+                <circle cx="16" cy="16" r="2.5" fill="#667eea"/>
+                <defs>
+                    <linearGradient id="g1" x1="0" y1="0" x2="32" y2="32">
+                        <stop offset="0%" stop-color="#667eea"/>
+                        <stop offset="100%" stop-color="#764ba2"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+            Root Finder Pro
+        </div>
+        <div class="nav-links">
+            <button class="nav-link active" onclick="showSection('home')">🏠 Home</button>
+            <button class="nav-link" onclick="showSection('calculator')">🧮 Calculator</button>
+            <button class="nav-link compare-btn" onclick="showSection('compare')">⚡ Compare</button>
+            <button class="nav-link" onclick="showSection('learn')">📚 Learn</button>
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme"></button>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <div class="hero" id="hero-section">
+        <h1>🔢 Root Finding Methods Visualizer</h1>
+        <p>Compare and analyze numerical methods for finding roots of equations. Interactive step-by-step solutions with visual graphs.</p>
+        <div class="hero-stats">
+            <div class="stat">
+                <div class="stat-num">7</div>
+                <div class="stat-label">Methods Available</div>
+            </div>
+            <div class="stat">
+                <div class="stat-num">∞</div>
+                <div class="stat-label">Equations to Solve</div>
+            </div>
+            <div class="stat">
+                <div class="stat-num">📊</div>
+                <div class="stat-label">Visual Comparison</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HOME SECTION -->
+    <div class="section active" id="home">
+        <h2 class="section-title">Choose a Root Finding Method</h2>
+        <p class="section-subtitle">Click on any method to start solving equations</p>
+
+        <div class="methods-grid">
+            <div class="method-card" onclick="openMethod('bisection')">
+                <div class="method-icon" style="background:rgba(59,130,246,0.15)">🔵</div>
+                <h3>Bisection Method</h3>
+                <p>Repeatedly halves an interval and selects the subinterval where the root lies. Guaranteed convergence for continuous functions.</p>
+                <div class="formula-preview">c = (a + b) / 2</div>
+                <div class="card-footer">
+                    <span class="tag tag-bracket">Bracketing Method</span>
+                    <span style="color:var(--text-secondary);font-size:0.8rem">Linear Convergence</span>
+                </div>
+            </div>
+
+            <div class="method-card" onclick="openMethod('regula-falsi')">
+                <div class="method-icon" style="background:rgba(16,185,129,0.15)">🟢</div>
+                <h3>Regula-Falsi Method</h3>
+                <p>Uses a straight line between f(a) and f(b) to find a better approximation than bisection. Also called False Position.</p>
+                <div class="formula-preview">c = (a·f(b) - b·f(a)) / (f(b) - f(a))</div>
+                <div class="card-footer">
+                    <span class="tag tag-bracket">Bracketing Method</span>
+                    <span style="color:var(--text-secondary);font-size:0.8rem">Superlinear</span>
+                </div>
+            </div>
+
+            <div class="method-card" onclick="openMethod('newton')">
+                <div class="method-icon" style="background:rgba(245,158,11,0.15)">🟠</div>
+                <h3>Newton-Raphson Method</h3>
+                <p>Uses the tangent line at the current approximation to find the next one. Requires the derivative f'(x). Very fast convergence.</p>
+                <div class="formula-preview">xₙ₊₁ = xₙ - f(xₙ)/f'(xₙ)</div>
+                <div class="card-footer">
+                    <span class="tag tag-open">Open Method</span>
+                    <span style="color:var(--text-secondary);font-size:0.8rem">Quadratic Convergence</span>
+                </div>
+            </div>
+
+            <div class="method-card" onclick="openMethod('secant')">
+                <div class="method-icon" style="background:rgba(139,92,246,0.15)">🟣</div>
+                <h3>Secant Method</h3>
+                <p>Similar to Newton's method but approximates the derivative using two previous points. No derivative needed.</p>
+                <div class="formula-preview">xₙ₊₁ = xₙ - f(xₙ)·(xₙ-xₙ₋₁)/(f(xₙ)-f(xₙ₋₁))</div>
+                <div class="card-footer">
+                    <span class="tag tag-open">Open Method</span>
+                    <span style="color:var(--text-secondary);font-size:0.8rem">Superlinear ~1.618</span>
+                </div>
+            </div>
+
+            <div class="method-card" onclick="openMethod('fixed-point')">
+                <div class="method-icon" style="background:rgba(236,72,153,0.15)">🔴</div>
+                <h3>Fixed Point Iteration</h3>
+                <p>Rewrites f(x)=0 as x=g(x) and iterates xₙ₊₁ = g(xₙ). Convergence depends on |g'(x)| &lt; 1 near the root.</p>
+                <div class="formula-preview">xₙ₊₁ = g(xₙ)</div>
+                <div class="card-footer">
+                    <span class="tag tag-open">Open Method</span>
+                    <span style="color:var(--text-secondary);font-size:0.8rem">Linear Convergence</span>
+                </div>
+            </div>
+
+            <div class="method-card" onclick="openMethod('modified-newton')">
+                <div class="method-icon" style="background:rgba(6,182,212,0.15)">🔷</div>
+                <h3>Modified Newton-Raphson</h3>
+                <p>An improvement for multiple roots using both f'(x) and f''(x). Restores quadratic convergence for repeated roots.</p>
+                <div class="formula-preview">xₙ₊₁ = xₙ - f·f'/(f'²-f·f'')</div>
+                <div class="card-footer">
+                    <span class="tag tag-open">Open Method</span>
+                    <span style="color:var(--text-secondary);font-size:0.8rem">Quadratic Convergence</span>
+                </div>
+            </div>
+
+            <div class="method-card" onclick="openMethod('modified-secant')">
+                <div class="method-icon" style="background:rgba(239,68,68,0.15)">🔸</div>
+                <h3>Modified Secant Method</h3>
+                <p>Uses a small perturbation δ to approximate the derivative instead of two separate points. Single initial guess needed.</p>
+                <div class="formula-preview">xₙ₊₁ = xₙ - δ·xₙ·f(xₙ)/(f(xₙ+δxₙ)-f(xₙ))</div>
+                <div class="card-footer">
+                    <span class="tag tag-open">Open Method</span>
+                    <span style="color:var(--text-secondary);font-size:0.8rem">Superlinear</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CALCULATOR SECTION -->
+    <div class="section" id="calculator">
+        <h2 class="section-title">🧮 Root Finding Calculator</h2>
+        <p class="section-subtitle">Enter your function and parameters to find roots step-by-step</p>
+
+        <div class="calculator-layout">
+            <div class="input-panel">
+                <h3>⚙️ Configuration</h3>
+
+                <div id="calc-error" class="error-msg">
+                    <span>⚠️</span>
+                    <span id="calc-error-text"></span>
+                </div>
+
+                <div class="form-group">
+                    <label>Method</label>
+                    <select id="method-select" onchange="updateFormFields()">
+                        <option value="bisection">Bisection Method</option>
+                        <option value="regula-falsi">Regula-Falsi Method</option>
+                        <option value="newton">Newton-Raphson Method</option>
+                        <option value="secant">Secant Method</option>
+                        <option value="fixed-point">Fixed Point Iteration</option>
+                        <option value="modified-newton">Modified Newton-Raphson</option>
+                        <option value="modified-secant">Modified Secant Method</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Function f(x)</label>
+                    <input type="text" id="func-input" placeholder="x^3 - 4*x - 9" value="x^3 - 4*x - 9">
+                </div>
+
+                <div class="form-group" id="gx-group" style="display:none">
+                    <label>g(x) for Fixed Point (rewrite f(x)=0 as x=g(x))</label>
+                    <input type="text" id="gx-input" placeholder="(x^3 - 9)/4" value="(x^3 - 9)/4">
+                </div>
+
+                <div class="form-row" id="interval-group">
+                    <div class="form-group">
+                        <label>Lower Bound (a)</label>
+                        <input type="number" id="lower-bound" value="2" step="any">
+                    </div>
+                    <div class="form-group">
+                        <label>Upper Bound (b)</label>
+                        <input type="number" id="upper-bound" value="3" step="any">
+                    </div>
+                </div>
+
+                <div class="form-group" id="x0-group" style="display:none">
+                    <label>Initial Guess (x₀)</label>
+                    <input type="number" id="initial-guess" value="3" step="any">
+                </div>
+
+                <div class="form-group" id="x1-group" style="display:none">
+                    <label>Second Point (x₁)</label>
+                    <input type="number" id="second-guess" value="2" step="any">
+                </div>
+
+                <div class="form-group" id="delta-group" style="display:none">
+                    <label>Perturbation (δ)</label>
+                    <input type="number" id="delta-input" value="0.01" step="any">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Tolerance (ε)</label>
+                        <input type="number" id="tolerance" value="0.0001" step="any">
+                    </div>
+                    <div class="form-group">
+                        <label>Max Iterations</label>
+                        <input type="number" id="max-iter" value="50">
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="calculate()">
+                    🚀 Calculate Root
+                </button>
+                <button class="btn btn-clear" onclick="clearResults()">
+                    🗑️ Clear Results
+                </button>
+
+                <div style="margin-top:1rem;">
+                    <button class="btn btn-secondary" onclick="toggleStepExplanation()" style="width:100%;justify-content:center;">
+                        📖 Explain Steps
+                    </button>
+                </div>
+            </div>
+
+            <div class="results-panel" id="results-panel">
+                <div class="result-card" id="formula-card" style="display:none">
+                    <h3>📐 Method Formula</h3>
+                    <div class="formula-display">
+                        <div class="formula-label" id="formula-method-name">BISECTION METHOD</div>
+                        <div class="formula-text" id="formula-text">c = (a + b) / 2</div>
+                    </div>
+                    <div id="method-description" class="edu-content" style="border:none;padding:0.5rem 0;">
+                    </div>
+                </div>
+
+                <div class="result-card" id="metrics-card" style="display:none">
+                    <h3>📊 Performance Metrics</h3>
+                    <div class="metrics-grid" id="metrics-grid">
+                    </div>
+                </div>
+
+                <div class="result-card" id="graph-card" style="display:none">
+                    <h3>📈 Function Graph</h3>
+                    <div class="graph-container">
+                        <canvas id="functionGraph"></canvas>
+                    </div>
+                </div>
+
+                <div class="result-card" id="error-graph-card" style="display:none">
+                    <h3>📉 Error vs Iteration</h3>
+                    <div class="error-graph-container">
+                        <canvas id="errorGraph"></canvas>
+                    </div>
+                </div>
+
+                <div class="result-card" id="table-card" style="display:none">
+                    <h3>📋 Step-by-Step Iterations</h3>
+                    <div class="table-container" id="iteration-table-container">
+                    </div>
+                </div>
+
+                <div id="step-explain" class="step-explanation">
+                </div>
+
+                <div class="result-card" id="info-card" style="display:none">
+                    <h3>📚 Method Information</h3>
+                    <div class="info-grid" id="info-grid">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMPARISON SECTION -->
+    <div class="section" id="compare">
+        <h2 class="section-title">⚡ Bisection vs Newton-Raphson Comparison</h2>
+        <p class="section-subtitle">Run both methods simultaneously and compare their performance side-by-side</p>
+
+        <div class="comparison-layout">
+            <div class="comparison-input">
+                <h3>🔧 Configure Both Methods</h3>
+                <div id="compare-error" class="error-msg">
+                    <span>⚠️</span>
+                    <span id="compare-error-text"></span>
+                </div>
+                <div class="comparison-form">
+                    <div class="form-group">
+                        <label>Function f(x)</label>
+                        <input type="text" id="comp-func" value="x^3 - 4*x - 9" placeholder="x^3 - 4*x - 9">
+                    </div>
+                    <div class="form-group">
+                        <label>Lower Bound (a)</label>
+                        <input type="number" id="comp-a" value="2" step="any">
+                    </div>
+                    <div class="form-group">
+                        <label>Upper Bound (b)</label>
+                        <input type="number" id="comp-b" value="3" step="any">
+                    </div>
+                    <div class="form-group">
+                        <label>Initial Guess x₀ (Newton)</label>
+                        <input type="number" id="comp-x0" value="3" step="any">
+                    </div>
+                    <div class="form-group">
+                        <label>Tolerance (ε)</label>
+                        <input type="number" id="comp-tol" value="0.0001" step="any">
+                    </div>
+                    <div class="form-group" style="display:flex;align-items:flex-end;">
+                        <button class="btn btn-compare" onclick="runComparison()">
+                            ⚡ RUN BOTH SIMULTANEOUSLY
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="comparison-loading" class="loading">
+                <div class="spinner"></div>
+                <p>Running both methods simultaneously...</p>
+            </div>
+
+            <div id="comparison-output" style="display:none;">
+                <div class="comparison-results">
+                    <!-- Bisection Side -->
+                    <div class="comparison-side bisection">
+                        <h3>
+                            <span style="font-size:1.5rem">🔵</span>
+                            Bisection Method
+                            <span class="method-badge">Bracketing</span>
+                        </h3>
+                        <div class="formula-display" style="border-color:var(--accent-blue)">
+                            <div class="formula-label">FORMULA</div>
+                            <div class="formula-text" style="color:var(--accent-blue)">c = (a + b) / 2</div>
+                        </div>
+                        <div class="metrics-grid" id="bisection-metrics"></div>
+                        <div class="table-container" id="bisection-table-container"></div>
+                    </div>
+
+                    <!-- Newton Side -->
+                    <div class="comparison-side newton">
+                        <h3>
+                            <span style="font-size:1.5rem">🟠</span>
+                            Newton-Raphson Method
+                            <span class="method-badge">Open</span>
+                        </h3>
+                        <div class="formula-display" style="border-color:var(--accent-orange)">
+                            <div class="formula-label">FORMULA</div>
+                            <div class="formula-text" style="color:var(--accent-orange)">xₙ₊₁ = xₙ - f(xₙ)/f'(xₙ)</div>
+                        </div>
+                        <div class="metrics-grid" id="newton-metrics"></div>
+                        <div class="table-container" id="newton-table-container"></div>
+                    </div>
+                </div>
+
+                <!-- Comparison Graph -->
+                <div class="result-card" style="margin-top:2rem">
+                    <h3>📈 Convergence Comparison Graph</h3>
+                    <div class="graph-container">
+                        <canvas id="comparisonGraph"></canvas>
+                    </div>
+                </div>
+
+                <!-- Error comparison graph -->
+                <div class="result-card" style="margin-top:1.5rem">
+                    <h3>📉 Error Convergence Comparison</h3>
+                    <div class="error-graph-container">
+                        <canvas id="compErrorGraph"></canvas>
+                    </div>
+                </div>
+
+                <!-- Winner Card -->
+                <div class="winner-card" id="winner-card">
+                    <h3>🏆 Comparison Summary</h3>
+                    <div class="table-container">
+                        <table class="comparison-table" id="summary-table">
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LEARN SECTION -->
+    <div class="section" id="learn">
+        <h2 class="section-title">📚 Understanding Root Finding Methods</h2>
+        <p class="section-subtitle">Learn about each method, its theory, advantages, and when to use it</p>
+
+        <div class="edu-content">
+            <h3>🎯 What is Root Finding?</h3>
+            <p>Root finding is the process of finding the value(s) of x where f(x) = 0. These values are called "roots" or "zeros" of the function. Numerical root finding methods are iterative algorithms that approximate these roots when analytical solutions are difficult or impossible to find.</p>
+            <p>The methods fall into two categories:</p>
+            <p><strong>1. Bracketing Methods:</strong> Require an interval [a, b] where f(a) and f(b) have opposite signs (guaranteed convergence).<br>
+            <strong>2. Open Methods:</strong> Require one or two initial guesses (faster but not always guaranteed to converge).</p>
+        </div>
+
+        <div class="methods-grid">
+            <div class="edu-content">
+                <h3>🔵 Bisection Method</h3>
+                <p><strong>Theory:</strong> Based on the Intermediate Value Theorem. If f is continuous on [a,b] and f(a)·f(b) < 0, then there exists at least one root in (a,b). The method repeatedly halves the interval.</p>
+                <p><strong>Convergence:</strong> Linear. Error is halved each iteration: εₙ = (b-a)/2ⁿ</p>
+                <p><strong>Advantages:</strong> Always converges, simple, robust, no derivative needed.</p>
+                <p><strong>Disadvantages:</strong> Slow convergence, needs initial interval, can't find complex roots.</p>
+            </div>
+
+            <div class="edu-content">
+                <h3>🟢 Regula-Falsi Method</h3>
+                <p><strong>Theory:</strong> Instead of taking the midpoint, it draws a secant line between (a,f(a)) and (b,f(b)) and finds where this line crosses the x-axis.</p>
+                <p><strong>Convergence:</strong> Superlinear, usually faster than bisection but can stagnate.</p>
+                <p><strong>Advantages:</strong> Faster than bisection, guaranteed convergence, uses function values.</p>
+                <p><strong>Disadvantages:</strong> Can be slow if one endpoint stagnates, not always faster in practice.</p>
+            </div>
+
+            <div class="edu-content">
+                <h3>🟠 Newton-Raphson Method</h3>
+                <p><strong>Theory:</strong> Uses the tangent line at the current point to find the next approximation. Based on Taylor series expansion truncated to first order.</p>
+                <p><strong>Convergence:</strong> Quadratic (order 2). Errors are squared each step: εₙ₊₁ ≈ c·εₙ²</p>
+                <p><strong>Advantages:</strong> Very fast convergence, elegant formula, widely used.</p>
+                <p><strong>Disadvantages:</strong> Requires derivative, may diverge, fails if f'(x)=0, sensitive to initial guess.</p>
+            </div>
+
+            <div class="edu-content">
+                <h3>🟣 Secant Method</h3>
+                <p><strong>Theory:</strong> Approximates the derivative using a finite difference between two previous iterates, avoiding the need for an analytical derivative.</p>
+                <p><strong>Convergence:</strong> Superlinear (order ≈ 1.618, the golden ratio).</p>
+                <p><strong>Advantages:</strong> No derivative needed, faster than bisection, good compromise.</p>
+                <p><strong>Disadvantages:</strong> May diverge, needs two initial points, not as fast as Newton.</p>
+            </div>
+
+            <div class="edu-content">
+                <h3>🔴 Fixed Point Iteration</h3>
+                <p><strong>Theory:</strong> Rewrites f(x)=0 as x=g(x). If |g'(x)| < 1 near the root, the iteration xₙ₊₁ = g(xₙ) converges to the fixed point.</p>
+                <p><strong>Convergence:</strong> Linear. Rate depends on |g'(root)|.</p>
+                <p><strong>Advantages:</strong> Simple concept, applicable to many problems.</p>
+                <p><strong>Disadvantages:</strong> Choosing g(x) is tricky, slow convergence, may diverge easily.</p>
+            </div>
+
+            <div class="edu-content">
+                <h3>🔷 Modified Newton-Raphson</h3>
+                <p><strong>Theory:</strong> For functions with multiple/repeated roots, the standard Newton method loses quadratic convergence. This modification uses u(x) = f(x)/f'(x) to restore it.</p>
+                <p><strong>Convergence:</strong> Quadratic even for multiple roots.</p>
+                <p><strong>Advantages:</strong> Handles multiple roots, restores fast convergence.</p>
+                <p><strong>Disadvantages:</strong> Requires both f' and f'', more complex, computationally expensive.</p>
+            </div>
+
+            <div class="edu-content">
+                <h3>🔸 Modified Secant Method</h3>
+                <p><strong>Theory:</strong> Instead of using two separate points, uses a small perturbation δ·xₙ to approximate the derivative numerically.</p>
+                <p><strong>Convergence:</strong> Superlinear, similar to regular secant method.</p>
+                <p><strong>Advantages:</strong> Only one initial guess needed, no analytical derivative, simple.</p>
+                <p><strong>Disadvantages:</strong> Results depend on choice of δ, may diverge for poor δ values.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        <p>🎓 Root Finding Methods Visualizer — Micro Project | 2nd Semester</p>
+        <p style="margin-top:5px;font-size:0.8rem">Comparison of Bisection vs Newton-Raphson | Built for educational purposes</p>
+    </div>
+
+    <script>
+        // ============================================================
+        // MATH ENGINE - Parse and evaluate mathematical expressions
+        // ============================================================
+        
+        const MathEngine = {
+            // Tokenize and parse mathematical expressions safely
+            evaluate: function(expr, x) {
+                try {
+                    // Replace mathematical functions and constants
+                    let processed = expr
+                        .replace(/\^/g, '**')
+                        .replace(/sin/g, 'Math.sin')
+                        .replace(/cos/g, 'Math.cos')
+                        .replace(/tan/g, 'Math.tan')
+                        .replace(/log/g, 'Math.log')
+                        .replace(/ln/g, 'Math.log')
+                        .replace(/exp/g, 'Math.exp')
+                        .replace(/sqrt/g, 'Math.sqrt')
+                        .replace(/abs/g, 'Math.abs')
+                        .replace(/pi/gi, 'Math.PI')
+                        .replace(/e(?![x])/g, 'Math.E')
+                        .replace(/x/g, '(' + x + ')');
+                    
+                    let result = Function('"use strict"; return (' + processed + ')')();
+                    return result;
+                } catch(e) {
+                    return NaN;
+                }
+            },
+
+            // Numerical derivative using central difference
+            derivative: function(expr, x, h = 1e-8) {
+                let fxph = this.evaluate(expr, x + h);
+                let fxmh = this.evaluate(expr, x - h);
+                return (fxph - fxmh) / (2 * h);
+            },
+
+            // Second derivative
+            secondDerivative: function(expr, x, h = 1e-5) {
+                let fxph = this.evaluate(expr, x + h);
+                let fx = this.evaluate(expr, x);
+                let fxmh = this.evaluate(expr, x - h);
+                return (fxph - 2*fx + fxmh) / (h * h);
+            }
+        };
+
+        // ============================================================
+        // ROOT FINDING ALGORITHMS
+        // ============================================================
+
+        function bisectionMethod(expr, a, b, tol, maxIter) {
+            let iterations = [];
+            let fa = MathEngine.evaluate(expr, a);
+            let fb = MathEngine.evaluate(expr, b);
+
+            if (fa * fb > 0) {
+                return { error: "f(a) and f(b) must have opposite signs! f(a)×f(b) must be < 0" };
+            }
+
+            let startTime = performance.now();
+            for (let i = 1; i <= maxIter; i++) {
+                let c = (a + b) / 2;
+                let fc = MathEngine.evaluate(expr, c);
+                let error = Math.abs(b - a) / 2;
+
+                iterations.push({
+                    n: i, a: a, b: b, c: c,
+                    fa: MathEngine.evaluate(expr, a),
+                    fb: MathEngine.evaluate(expr, b),
+                    fc: fc, error: error
+                });
+
+                if (Math.abs(fc) < tol || error < tol) {
+                    let endTime = performance.now();
+                    return {
+                        root: c, iterations: iterations,
+                        time: (endTime - startTime).toFixed(4),
+                        converged: true
+                    };
+                }
+
+                if (fa * fc < 0) {
+                    b = c; fb = fc;
+                } else {
+                    a = c; fa = fc;
+                }
+            }
+            let endTime = performance.now();
+            return {
+                root: (a+b)/2, iterations: iterations,
+                time: (endTime - startTime).toFixed(4),
+                converged: false
+            };
+        }
+
+        function regulaFalsiMethod(expr, a, b, tol, maxIter) {
+            let iterations = [];
+            let fa = MathEngine.evaluate(expr, a);
+            let fb = MathEngine.evaluate(expr, b);
+
+            if (fa * fb > 0) {
+                return { error: "f(a) and f(b) must have opposite signs!" };
+            }
+
+            let startTime = performance.now();
+            let prevC = a;
+            for (let i = 1; i <= maxIter; i++) {
+                fa = MathEngine.evaluate(expr, a);
+                fb = MathEngine.evaluate(expr, b);
+                let c = (a * fb - b * fa) / (fb - fa);
+                let fc = MathEngine.evaluate(expr, c);
+                let error = Math.abs(c - prevC);
+
+                iterations.push({
+                    n: i, a: a, b: b, c: c,
+                    fa: fa, fb: fb, fc: fc, error: error
+                });
+
+                if (Math.abs(fc) < tol || error < tol) {
+                    let endTime = performance.now();
+                    return { root: c, iterations: iterations, time: (endTime - startTime).toFixed(4), converged: true };
+                }
+
+                if (fa * fc < 0) {
+                    b = c;
+                } else {
+                    a = c;
+                }
+                prevC = c;
+            }
+            let endTime = performance.now();
+            let lastC = iterations[iterations.length-1].c;
+            return { root: lastC, iterations: iterations, time: (endTime - startTime).toFixed(4), converged: false };
+        }
+
+        function newtonMethod(expr, x0, tol, maxIter) {
+            let iterations = [];
+            let x = x0;
+            let startTime = performance.now();
+
+            for (let i = 1; i <= maxIter; i++) {
+                let fx = MathEngine.evaluate(expr, x);
+                let fpx = MathEngine.derivative(expr, x);
+
+                if (Math.abs(fpx) < 1e-15) {
+                    return { error: "Derivative is zero! Newton's method fails. Try different initial guess." };
+                }
+
+                let xNew = x - fx / fpx;
+                let error = Math.abs(xNew - x);
+
+                iterations.push({
+                    n: i, x: x, fx: fx, fpx: fpx,
+                    xNew: xNew, error: error
+                });
+
+                if (error < tol || Math.abs(MathEngine.evaluate(expr, xNew)) < tol) {
+                    let endTime = performance.now();
+                    return { root: xNew, iterations: iterations, time: (endTime - startTime).toFixed(4), converged: true };
+                }
+
+                x = xNew;
+            }
+            let endTime = performance.now();
+            return { root: x, iterations: iterations, time: (endTime - startTime).toFixed(4), converged: false };
+        }
+
+        function secantMethod(expr, x0, x1, tol, maxIter) {
+            let iterations = [];
+            let startTime = performance.now();
+
+            for (let i = 1; i <= maxIter; i++) {
+                let fx0 = MathEngine.evaluate(expr, x0);
+                let fx1 = MathEngine.evaluate(expr, x1);
+
+                if (Math.abs(fx1 - fx0) < 1e-15) {
+                    return { error: "Division by zero in secant method!" };
+                }
+
+                let x2 = x1 - fx1 * (x1 - x0) / (fx1 - fx0);
+                let error = Math.abs(x2 - x1);
+
+                iterations.push({
+                    n: i, x0: x0, x1: x1, x2: x2,
+                    fx0: fx0, fx1: fx1,
+                    fx2: MathEngine.evaluate(expr, x2),
+                    error: error
+                });
+
+                if (error < tol || Math.abs(MathEngine.evaluate(expr, x2)) < tol) {
+                    let endTime = performance.now();
+                    return { root: x2, iterations: iterations, time: (endTime - startTime).toFixed(4), converged: true };
+                }
+
+                x0 = x1;
+                x1 = x2;
+            }
+            let endTime = performance.now();
+            return { root: x1, iterations: iterations, time: (endTime - startTime).toFixed(4), converged: false };
+        }
+
+        function fixedPointMethod(gExpr, x0, tol, maxIter) {
+            let iterations = [];
+            let x = x0;
+            let startTime = performance.now();
+
+            for (let i = 1; i <= maxIter; i++) {
+                let gx = MathEngine.evaluate(gExpr, x);
+                let error = Math.abs(gx - x);
+
+                iterations.push({
+                    n: i, x: x, gx: gx, error: error
+                });
+
+                if (error < tol) {
+                    let endTime = performance.now();
+                    return { root: gx, iterations: iterations, time: (endTime - startTime).toFixed(4), converged: true };
+                }
+
+                if (!isFinite(gx) || isNaN(gx)) {
+                    return { error: "Method diverges! Try different g(x) or initial guess." };
+                }
+
+                x = gx;
+            }
+            let endTime = performance.now();
+            return { root: x, iterations: iterations, time: (endTime - startTime).toFixed(4), converged: false };
+        }
+
+        function modifiedNewtonMethod(expr, x0, tol, maxIter) {
+            let iterations = [];
+            let x = x0;
+            let startTime = performance.now();
+
+            for (let i = 1; i <= maxIter; i++) {
+                let fx = MathEngine.evaluate(expr, x);
+                let fpx = MathEngine.derivative(expr, x);
+                let fppx = MathEngine.secondDerivative(expr, x);
+
+                let denom = fpx * fpx - fx * fppx;
+                if (Math.abs(denom) < 1e-15) {
+                    return { error: "Denominator is zero in Modified Newton method!" };
+                }
+
+                let xNew = x - (fx * fpx) / denom;
+                let error = Math.abs(xNew - x);
+
+                iterations.push({
+                    n: i, x: x, fx: fx, fpx: fpx, fppx: fppx,
+                    xNew: xNew, error: error
+                });
+
+                if (error < tol || Math.abs(MathEngine.evaluate(expr, xNew)) < tol) {
+                    let endTime = performance.now();
+                    return { root: xNew, iterations: iterations, time: (endTime - startTime).toFixed(4), converged: true };
+                }
+
+                x = xNew;
+            }
+            let endTime = performance.now();
+            return { root: x, iterations: iterations, time: (endTime - startTime).toFixed(4), converged: false };
+        }
+
+        function modifiedSecantMethod(expr, x0, delta, tol, maxIter) {
+            let iterations = [];
+            let x = x0;
+            let startTime = performance.now();
+
+            for (let i = 1; i <= maxIter; i++) {
+                let fx = MathEngine.evaluate(expr, x);
+                let fxd = MathEngine.evaluate(expr, x + delta * x);
+
+                let denom = fxd - fx;
+                if (Math.abs(denom) < 1e-15) {
+                    return { error: "Division by zero in Modified Secant method!" };
+                }
+
+                let xNew = x - (delta * x * fx) / denom;
+                let error = Math.abs(xNew - x);
+
+                iterations.push({
+                    n: i, x: x, fx: fx, fxd: fxd,
+                    xNew: xNew, error: error
+                });
+
+                if (error < tol || Math.abs(MathEngine.evaluate(expr, xNew)) < tol) {
+                    let endTime = performance.now();
+                    return { root: xNew, iterations: iterations, time: (endTime - startTime).toFixed(4), converged: true };
+                }
+
+                x = xNew;
+            }
+            let endTime = performance.now();
+            return { root: x, iterations: iterations, time: (endTime - startTime).toFixed(4), converged: false };
+        }
+
+        // ============================================================
+        // UI FUNCTIONS
+        // ============================================================
+
+        let currentSection = 'home';
+        let functionGraphChart = null;
+        let errorGraphChart = null;
+        let comparisonGraphChart = null;
+        let compErrorGraphChart = null;
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if (sectionId === 'home') {
+                document.getElementById('hero-section').style.display = 'block';
+            } else {
+                document.getElementById('hero-section').style.display = 'none';
+            }
+
+            currentSection = sectionId;
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+        }
+
+        function openMethod(method) {
+            document.getElementById('method-select').value = method;
+            updateFormFields();
+            showSection('calculator');
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            document.querySelectorAll('.nav-link')[1].classList.add('active');
+            document.getElementById('hero-section').style.display = 'none';
+        }
+
+        function updateFormFields() {
+            let method = document.getElementById('method-select').value;
+            let intervalGroup = document.getElementById('interval-group');
+            let x0Group = document.getElementById('x0-group');
+            let x1Group = document.getElementById('x1-group');
+            let deltaGroup = document.getElementById('delta-group');
+            let gxGroup = document.getElementById('gx-group');
+
+            // Reset all
+            intervalGroup.style.display = 'grid';
+            x0Group.style.display = 'none';
+            x1Group.style.display = 'none';
+            deltaGroup.style.display = 'none';
+            gxGroup.style.display = 'none';
+
+            switch(method) {
+                case 'bisection':
+                case 'regula-falsi':
+                    intervalGroup.style.display = 'grid';
+                    break;
+                case 'newton':
+                case 'modified-newton':
+                    intervalGroup.style.display = 'none';
+                    x0Group.style.display = 'block';
+                    break;
+                case 'secant':
+                    intervalGroup.style.display = 'none';
+                    x0Group.style.display = 'block';
+                    x1Group.style.display = 'block';
+                    break;
+                case 'fixed-point':
+                    intervalGroup.style.display = 'none';
+                    x0Group.style.display = 'block';
+                    gxGroup.style.display = 'block';
+                    break;
+                case 'modified-secant':
+                    intervalGroup.style.display = 'none';
+                    x0Group.style.display = 'block';
+                    deltaGroup.style.display = 'block';
+                    break;
+            }
+        }
+
+        function showError(containerId, message) {
+            let errDiv = document.getElementById(containerId);
+            let errText = document.getElementById(containerId + '-text');
+            errText.textContent = message;
+            errDiv.classList.add('show');
+            setTimeout(() => errDiv.classList.remove('show'), 5000);
+        }
+
+        function clearResults() {
+            document.getElementById('formula-card').style.display = 'none';
+            document.getElementById('metrics-card').style.display = 'none';
+            document.getElementById('graph-card').style.display = 'none';
+            document.getElementById('error-graph-card').style.display = 'none';
+            document.getElementById('table-card').style.display = 'none';
+            document.getElementById('info-card').style.display = 'none';
+            document.getElementById('step-explain').classList.remove('show');
+            if (functionGraphChart) functionGraphChart.destroy();
+            if (errorGraphChart) errorGraphChart.destroy();
+        }
+
+        // ============================================================
+        // MAIN CALCULATE FUNCTION
+        // ============================================================
+
+        function calculate() {
+            let method = document.getElementById('method-select').value;
+            let expr = document.getElementById('func-input').value.trim();
+            let tol = parseFloat(document.getElementById('tolerance').value);
+            let maxIter = parseInt(document.getElementById('max-iter').value);
+
+            if (!expr) {
+                showError('calc-error', 'Please enter a function!');
+                return;
+            }
+
+            // Test the expression
+            let testVal = MathEngine.evaluate(expr, 1);
+            if (isNaN(testVal)) {
+                showError('calc-error', 'Invalid function! Check your syntax. Use x as variable.');
+                return;
+            }
+
+            let result;
+
+            switch(method) {
+                case 'bisection': {
+                    let a = parseFloat(document.getElementById('lower-bound').value);
+                    let b = parseFloat(document.getElementById('upper-bound').value);
+                    result = bisectionMethod(expr, a, b, tol, maxIter);
+                    break;
+                }
+                case 'regula-falsi': {
+                    let a = parseFloat(document.getElementById('lower-bound').value);
+                    let b = parseFloat(document.getElementById('upper-bound').value);
+                    result = regulaFalsiMethod(expr, a, b, tol, maxIter);
+                    break;
+                }
+                case 'newton': {
+                    let x0 = parseFloat(document.getElementById('initial-guess').value);
+                    result = newtonMethod(expr, x0, tol, maxIter);
+                    break;
+                }
+                case 'secant': {
+                    let x0 = parseFloat(document.getElementById('initial-guess').value);
+                    let x1 = parseFloat(document.getElementById('second-guess').value);
+                    result = secantMethod(expr, x0, x1, tol, maxIter);
+                    break;
+                }
+                case 'fixed-point': {
+                    let x0 = parseFloat(document.getElementById('initial-guess').value);
+                    let gx = document.getElementById('gx-input').value.trim();
+                    if (!gx) {
+                        showError('calc-error', 'Please enter g(x) function!');
+                        return;
+                    }
+                    result = fixedPointMethod(gx, x0, tol, maxIter);
+                    break;
+                }
+                case 'modified-newton': {
+                    let x0 = parseFloat(document.getElementById('initial-guess').value);
+                    result = modifiedNewtonMethod(expr, x0, tol, maxIter);
+                    break;
+                }
+                case 'modified-secant': {
+                    let x0 = parseFloat(document.getElementById('initial-guess').value);
+                    let delta = parseFloat(document.getElementById('delta-input').value);
+                    result = modifiedSecantMethod(expr, x0, delta, tol, maxIter);
+                    break;
+                }
+            }
+
+            if (result.error) {
+                showError('calc-error', result.error);
+                return;
+            }
+
+            displayResults(method, expr, result);
+        }
+
+        // ============================================================
+        // DISPLAY RESULTS
+        // ============================================================
+
+        const methodInfo = {
+            'bisection': {
+                name: 'Bisection Method',
+                formula: 'c = (a + b) / 2',
+                description: 'The interval [a,b] is halved at each step. The subinterval where f changes sign contains the root.',
+                advantages: ['Always converges (guaranteed)', 'Simple to implement', 'No derivative needed', 'Robust and reliable'],
+                disadvantages: ['Slow convergence (linear)', 'Requires initial interval [a,b]', 'f(a)·f(b) must be < 0', 'Cannot find complex roots'],
+                convergence: 'Linear (order 1)',
+                type: 'Bracketing Method'
+            },
+            'regula-falsi': {
+                name: 'Regula-Falsi Method',
+                formula: 'c = (a·f(b) - b·f(a)) / (f(b) - f(a))',
+                description: 'Draws a secant line through (a,f(a)) and (b,f(b)), and uses the x-intercept as the next approximation.',
+                advantages: ['Faster than bisection', 'Guaranteed convergence', 'Uses function value information', 'No derivative needed'],
+                disadvantages: ['Can stagnate (one endpoint may not move)', 'Slower than open methods', 'Requires sign change', 'Not always better than bisection'],
+                convergence: 'Superlinear',
+                type: 'Bracketing Method'
+            },
+            'newton': {
+                name: 'Newton-Raphson Method',
+                formula: 'xₙ₊₁ = xₙ - f(xₙ) / f\'(xₙ)',
+                description: 'Uses the tangent line at the current approximation to find a better estimate of the root.',
+                advantages: ['Quadratic convergence (very fast)', 'Elegant and widely used', 'Efficient for smooth functions', 'Foundation for many algorithms'],
+                disadvantages: ['Requires derivative f\'(x)', 'May diverge for poor initial guess', 'Fails if f\'(x) = 0', 'Sensitive to initial guess'],
+                convergence: 'Quadratic (order 2)',
+                type: 'Open Method'
+            },
+            'secant': {
+                name: 'Secant Method',
+                formula: 'xₙ₊₁ = xₙ - f(xₙ)·(xₙ-xₙ₋₁) / (f(xₙ)-f(xₙ₋₁))',
+                description: 'Approximates the derivative using a secant line through two recent points instead of the tangent.',
+                advantages: ['No derivative needed', 'Faster than bisection', 'Superlinear convergence', 'Good compromise between speed and simplicity'],
+                disadvantages: ['May diverge', 'Needs two initial points', 'Not as fast as Newton', 'Can fail if f values are close'],
+                convergence: 'Superlinear (order ≈ 1.618)',
+                type: 'Open Method'
+            },
+            'fixed-point': {
+                name: 'Fixed Point Iteration',
+                formula: 'xₙ₊₁ = g(xₙ)',
+                description: 'Rewrites f(x)=0 as x=g(x) and iterates. Converges if |g\'(x)| < 1 near the fixed point.',
+                advantages: ['Simple concept', 'Easy to implement', 'Applicable to many forms', 'No derivative of f needed'],
+                disadvantages: ['Choosing g(x) is difficult', 'Slow (linear) convergence', 'May diverge easily', 'Convergence depends on g\'(x)'],
+                convergence: 'Linear (order 1)',
+                type: 'Open Method'
+            },
+            'modified-newton': {
+                name: 'Modified Newton-Raphson',
+                formula: 'xₙ₊₁ = xₙ - f(xₙ)·f\'(xₙ) / (f\'(xₙ)² - f(xₙ)·f\'\'(xₙ))',
+                description: 'Handles repeated/multiple roots where standard Newton loses quadratic convergence.',
+                advantages: ['Quadratic convergence for multiple roots', 'Handles repeated roots', 'More robust than standard Newton', 'Restores fast convergence'],
+                disadvantages: ['Requires f\' and f\'', 'Computationally expensive', 'More complex formula', 'Can still fail for bad guesses'],
+                convergence: 'Quadratic (order 2)',
+                type: 'Open Method'
+            },
+            'modified-secant': {
+                name: 'Modified Secant Method',
+                formula: 'xₙ₊₁ = xₙ - δ·xₙ·f(xₙ) / (f(xₙ+δxₙ) - f(xₙ))',
+                description: 'Uses a small perturbation δ to numerically approximate the derivative with a single point.',
+                advantages: ['Only one initial guess needed', 'No analytical derivative', 'Simple implementation', 'Similar speed to secant'],
+                disadvantages: ['Choice of δ affects results', 'May diverge', 'Perturbation can cause issues near zero', 'Not guaranteed to converge'],
+                convergence: 'Superlinear',
+                type: 'Open Method'
+            }
+        };
+
+        function displayResults(method, expr, result) {
+            let info = methodInfo[method];
+
+            // Formula Card
+            document.getElementById('formula-card').style.display = 'block';
+            document.getElementById('formula-method-name').textContent = info.name.toUpperCase();
+            document.getElementById('formula-text').textContent = info.formula;
+            document.getElementById('method-description').innerHTML = 
+                `<p style="color:var(--text-secondary);font-size:0.9rem;">${info.description}</p>
+                 <p style="color:var(--text-secondary);font-size:0.85rem;margin-top:0.5rem;"><strong>Type:</strong> ${info.type} | <strong>Convergence:</strong> ${info.convergence}</p>`;
+
+            // Metrics Card
+            let totalIter = result.iterations.length;
+            let finalError = result.iterations[totalIter-1].error;
+            document.getElementById('metrics-card').style.display = 'block';
+            document.getElementById('metrics-grid').innerHTML = `
+                <div class="metric-card success">
+                    <div class="metric-value">${result.root.toFixed(8)}</div>
+                    <div class="metric-label">Root Found</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">${totalIter}</div>
+                    <div class="metric-label">Iterations</div>
+                </div>
+                <div class="metric-card warning">
+                    <div class="metric-value">${finalError.toExponential(4)}</div>
+                    <div class="metric-label">Final Error</div>
+                </div>
+                <div class="metric-card info">
+                    <div class="metric-value">${result.time}ms</div>
+                    <div class="metric-label">Execution Time</div>
+                </div>
+                <div class="metric-card ${result.converged ? 'success' : 'warning'}">
+                    <div class="metric-value">${result.converged ? '✅' : '⚠️'}</div>
+                    <div class="metric-label">${result.converged ? 'Converged' : 'Max Iterations'}</div>
+                </div>
+            `;
+
+            // Function Graph
+            document.getElementById('graph-card').style.display = 'block';
+            drawFunctionGraph(expr, result, method);
+
+            // Error Graph
+            document.getElementById('error-graph-card').style.display = 'block';
+            drawErrorGraph(result);
+
+            // Iteration Table
+            document.getElementById('table-card').style.display = 'block';
+            drawIterationTable(method, result);
+
+            // Info Card
+            document.getElementById('info-card').style.display = 'block';
+            document.getElementById('info-grid').innerHTML = `
+                <div class="info-card advantages">
+                    <h4>✅ Advantages</h4>
+                    <ul>${info.advantages.map(a => `<li>${a}</li>`).join('')}</ul>
+                </div>
+                <div class="info-card disadvantages">
+                    <h4>❌ Disadvantages</h4>
+                    <ul>${info.disadvantages.map(d => `<li>${d}</li>`).join('')}</ul>
+                </div>
+            `;
+
+            // Generate step explanation
+            generateStepExplanation(method, result, expr);
+        }
+
+        function drawIterationTable(method, result) {
+            let container = document.getElementById('iteration-table-container');
+            let headerHtml, bodyHtml;
+
+            if (method === 'bisection' || method === 'regula-falsi') {
+                headerHtml = `<tr><th>n</th><th>a</th><th>b</th><th>c</th><th>f(a)</th><th>f(b)</th><th>f(c)</th><th>Error</th></tr>`;
+                bodyHtml = result.iterations.map(row => `
+                    <tr>
+                        <td>${row.n}</td>
+                        <td>${row.a.toFixed(8)}</td>
+                        <td>${row.b.toFixed(8)}</td>
+                        <td>${row.c.toFixed(8)}</td>
+                        <td>${row.fa.toFixed(8)}</td>
+                        <td>${row.fb.toFixed(8)}</td>
+                        <td>${row.fc.toFixed(8)}</td>
+                        <td>${row.error.toExponential(4)}</td>
+                    </tr>
+                `).join('');
+            } else if (method === 'newton' || method === 'modified-newton') {
+                headerHtml = `<tr><th>n</th><th>xₙ</th><th>f(xₙ)</th><th>f'(xₙ)</th><th>xₙ₊₁</th><th>Error</th></tr>`;
+                bodyHtml = result.iterations.map(row => `
+                    <tr>
+                        <td>${row.n}</td>
+                        <td>${row.x.toFixed(8)}</td>
+                        <td>${row.fx.toFixed(8)}</td>
+                        <td>${row.fpx.toFixed(8)}</td>
+                        <td>${row.xNew.toFixed(8)}</td>
+                        <td>${row.error.toExponential(4)}</td>
+                    </tr>
+                `).join('');
+            } else if (method === 'secant') {
+                headerHtml = `<tr><th>n</th><th>xₙ₋₁</th><th>xₙ</th><th>f(xₙ₋₁)</th><th>f(xₙ)</th><th>xₙ₊₁</th><th>Error</th></tr>`;
+                bodyHtml = result.iterations.map(row => `
+                    <tr>
+                        <td>${row.n}</td>
+                        <td>${row.x0.toFixed(8)}</td>
+                        <td>${row.x1.toFixed(8)}</td>
+                        <td>${row.fx0.toFixed(8)}</td>
+                        <td>${row.fx1.toFixed(8)}</td>
+                        <td>${row.x2.toFixed(8)}</td>
+                        <td>${row.error.toExponential(4)}</td>
+                    </tr>
+                `).join('');
+            } else if (method === 'fixed-point') {
+                headerHtml = `<tr><th>n</th><th>xₙ</th><th>g(xₙ)</th><th>Error |xₙ₊₁ - xₙ|</th></tr>`;
+                bodyHtml = result.iterations.map(row => `
+                    <tr>
+                        <td>${row.n}</td>
+                        <td>${row.x.toFixed(8)}</td>
+                        <td>${row.gx.toFixed(8)}</td>
+                        <td>${row.error.toExponential(4)}</td>
+                    </tr>
+                `).join('');
+            } else if (method === 'modified-secant') {
+                headerHtml = `<tr><th>n</th><th>xₙ</th><th>f(xₙ)</th><th>f(xₙ+δxₙ)</th><th>xₙ₊₁</th><th>Error</th></tr>`;
+                bodyHtml = result.iterations.map(row => `
+                    <tr>
+                        <td>${row.n}</td>
+                        <td>${row.x.toFixed(8)}</td>
+                        <td>${row.fx.toFixed(8)}</td>
+                        <td>${row.fxd.toFixed(8)}</td>
+                        <td>${row.xNew.toFixed(8)}</td>
+                        <td>${row.error.toExponential(4)}</td>
+                    </tr>
+                `).join('');
+            }
+
+            container.innerHTML = `<table><thead>${headerHtml}</thead><tbody>${bodyHtml}</tbody></table>`;
+        }
+
+        // ============================================================
+        // CANVAS GRAPHING (Pure Canvas - No Libraries)
+        // ============================================================
+
+        function drawFunctionGraph(expr, result, method) {
+            let canvas = document.getElementById('functionGraph');
+            let ctx = canvas.getContext('2d');
+
+            // Set canvas resolution
+            canvas.width = canvas.parentElement.clientWidth - 32;
+            canvas.height = 350;
+
+            let W = canvas.width;
+            let H = canvas.height;
+
+            // Determine x range
+            let rootVal = result.root;
+            let xMin, xMax;
+
+            if (method === 'bisection' || method === 'regula-falsi') {
+                let a0 = result.iterations[0].a;
+                let b0 = result.iterations[0].b;
+                let range = b0 - a0;
+                xMin = a0 - range * 0.5;
+                xMax = b0 + range * 0.5;
+            } else {
+                xMin = rootVal - 5;
+                xMax = rootVal + 5;
+            }
+
+            // Compute function values
+            let points = [];
+            let yMin = Infinity, yMax = -Infinity;
+            let steps = 300;
+            for (let i = 0; i <= steps; i++) {
+                let x = xMin + (xMax - xMin) * i / steps;
+                let y = MathEngine.evaluate(expr, x);
+                if (isFinite(y) && !isNaN(y)) {
+                    points.push({x, y});
+                    if (y < yMin) yMin = y;
+                    if (y > yMax) yMax = y;
+                }
+            }
+
+            // Add padding to y range
+            let yRange = yMax - yMin || 1;
+            yMin -= yRange * 0.15;
+            yMax += yRange * 0.15;
+
+            // Coordinate transformations
+            let pad = 50;
+            function toCanvasX(x) { return pad + (x - xMin) / (xMax - xMin) * (W - 2*pad); }
+            function toCanvasY(y) { return H - pad - (y - yMin) / (yMax - yMin) * (H - 2*pad); }
+
+            // Clear
+            let isDark = !document.body.classList.contains('light-mode');
+            ctx.fillStyle = isDark ? '#0f172a' : '#f8fafc';
+            ctx.fillRect(0, 0, W, H);
+
+            // Grid
+            ctx.strokeStyle = isDark ? '#1e293b' : '#e2e8f0';
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i <= 10; i++) {
+                let x = pad + (W - 2*pad) * i / 10;
+                ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, H-pad); ctx.stroke();
+                let y = pad + (H - 2*pad) * i / 10;
+                ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W-pad, y); ctx.stroke();
+            }
+
+            // Axes
+            ctx.strokeStyle = isDark ? '#64748b' : '#94a3b8';
+            ctx.lineWidth = 1.5;
+            // X axis (y=0 line)
+            if (yMin <= 0 && yMax >= 0) {
+                let y0 = toCanvasY(0);
+                ctx.beginPath(); ctx.moveTo(pad, y0); ctx.lineTo(W-pad, y0); ctx.stroke();
+            }
+            // Y axis (x=0 line)
+            if (xMin <= 0 && xMax >= 0) {
+                let x0 = toCanvasX(0);
+                ctx.beginPath(); ctx.moveTo(x0, pad); ctx.lineTo(x0, H-pad); ctx.stroke();
+            }
+
+            // Function curve
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            let started = false;
+            for (let p of points) {
+                let cx = toCanvasX(p.x);
+                let cy = toCanvasY(p.y);
+                if (cy > pad && cy < H-pad) {
+                    if (!started) { ctx.moveTo(cx, cy); started = true; }
+                    else ctx.lineTo(cx, cy);
+                } else {
+                    started = false;
+                }
+            }
+            ctx.stroke();
+
+            // Root point
+            let rootY = MathEngine.evaluate(expr, rootVal);
+            let rcx = toCanvasX(rootVal);
+            let rcy = toCanvasY(rootY);
+            
+            // Pulsing root marker
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(rcx, rcy, 8, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(rcx, rcy, 4, 0, Math.PI*2);
+            ctx.fill();
+
+            // Root label
+            ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText(`Root ≈ ${rootVal.toFixed(6)}`, rcx + 12, rcy - 12);
+
+            // Iteration points
+            if (method === 'bisection' || method === 'regula-falsi') {
+                // Show interval narrowing
+                for (let i = 0; i < Math.min(result.iterations.length, 5); i++) {
+                    let iter = result.iterations[i];
+                    let ax = toCanvasX(iter.a);
+                    let bx = toCanvasX(iter.b);
+                    ctx.strokeStyle = `rgba(16,185,129,${0.3 + 0.1*i})`;
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([5,5]);
+                    let y0 = toCanvasY(0) || H/2;
+                    ctx.beginPath(); ctx.moveTo(ax, y0-20); ctx.lineTo(ax, y0+20); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(bx, y0-20); ctx.lineTo(bx, y0+20); ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            }
+
+            // Axis labels
+            ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+            ctx.font = '11px sans-serif';
+            for (let i = 0; i <= 5; i++) {
+                let xv = xMin + (xMax-xMin)*i/5;
+                ctx.fillText(xv.toFixed(2), toCanvasX(xv)-15, H-pad+20);
+            }
+            for (let i = 0; i <= 5; i++) {
+                let yv = yMin + (yMax-yMin)*i/5;
+                ctx.fillText(yv.toFixed(1), 5, toCanvasY(yv)+4);
+            }
+
+            // Title
+            ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
+            ctx.font = 'bold 14px sans-serif';
+            ctx.fillText('f(x) = ' + expr, W/2 - 60, 25);
+        }
+
+        function drawErrorGraph(result) {
+            let canvas = document.getElementById('errorGraph');
+            let ctx = canvas.getContext('2d');
+
+            canvas.width = canvas.parentElement.clientWidth - 32;
+            canvas.height = 250;
+
+            let W = canvas.width, H = canvas.height;
+            let errors = result.iterations.map(it => it.error);
+            let n = errors.length;
+
+            if (n < 2) return;
+
+            let isDark = !document.body.classList.contains('light-mode');
+            ctx.fillStyle = isDark ? '#0f172a' : '#f8fafc';
+            ctx.fillRect(0, 0, W, H);
+
+            let pad = 50;
+            let maxErr = Math.max(...errors);
+            let minErr = Math.min(...errors.filter(e => e > 0)) || 1e-15;
+
+            // Use log scale
+            let logMax = Math.log10(maxErr);
+            let logMin = Math.log10(minErr);
+            if (logMax === logMin) logMin = logMax - 1;
+
+            function toX(i) { return pad + i/(n-1) * (W-2*pad); }
+            function toY(err) {
+                if (err <= 0) err = minErr;
+                let logE = Math.log10(err);
+                return H - pad - (logE - logMin)/(logMax - logMin) * (H-2*pad);
+            }
+
+            // Grid
+            ctx.strokeStyle = isDark ? '#1e293b' : '#e2e8f0';
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i < n; i++) {
+                let x = toX(i);
+                ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, H-pad); ctx.stroke();
+            }
+
+            // Error line
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let i = 0; i < n; i++) {
+                let x = toX(i);
+                let y = toY(errors[i]);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Points
+            for (let i = 0; i < n; i++) {
+                let x = toX(i);
+                let y = toY(errors[i]);
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI*2); ctx.fill();
+            }
+
+            // Labels
+            ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+            ctx.font = '11px sans-serif';
+            for (let i = 0; i < n; i++) {
+                ctx.fillText(i+1, toX(i)-4, H-pad+18);
+            }
+            ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.fillText('Error vs Iteration (log scale)', W/2-80, 20);
+            ctx.font = '11px sans-serif';
+            ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+            ctx.fillText('Iteration →', W/2-25, H-5);
+        }
+
+        function generateStepExplanation(method, result, expr) {
+            let html = '<strong>Step-by-Step Explanation:</strong><br><br>';
+            let info = methodInfo[method];
+
+            html += `<span class="step-num">0</span> <strong>Method:</strong> ${info.name}<br>`;
+            html += `<span class="step-num">0</span> <strong>Formula:</strong> ${info.formula}<br><br>`;
+
+            let maxSteps = Math.min(result.iterations.length, 5);
+
+            for (let i = 0; i < maxSteps; i++) {
+                let iter = result.iterations[i];
+                html += `<span class="step-num">${i+1}</span> <strong>Iteration ${iter.n}:</strong><br>`;
+
+                if (method === 'bisection' || method === 'regula-falsi') {
+                    html += `&nbsp;&nbsp;• Interval: [${iter.a.toFixed(6)}, ${iter.b.toFixed(6)}]<br>`;
+                    html += `&nbsp;&nbsp;• f(a) = f(${iter.a.toFixed(6)}) = ${iter.fa.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• f(b) = f(${iter.b.toFixed(6)}) = ${iter.fb.toFixed(6)}<br>`;
+                    if (method === 'bisection') {
+                        html += `&nbsp;&nbsp;• c = (${iter.a.toFixed(6)} + ${iter.b.toFixed(6)}) / 2 = ${iter.c.toFixed(6)}<br>`;
+                    } else {
+                        html += `&nbsp;&nbsp;• c = (a·f(b) - b·f(a)) / (f(b) - f(a)) = ${iter.c.toFixed(6)}<br>`;
+                    }
+                    html += `&nbsp;&nbsp;• f(c) = ${iter.fc.toFixed(6)}<br>`;
+                    if (iter.fa * iter.fc < 0) {
+                        html += `&nbsp;&nbsp;• f(a)·f(c) < 0, so root is in [a, c] → new interval: [${iter.a.toFixed(6)}, ${iter.c.toFixed(6)}]<br>`;
+                    } else {
+                        html += `&nbsp;&nbsp;• f(c)·f(b) < 0, so root is in [c, b] → new interval: [${iter.c.toFixed(6)}, ${iter.b.toFixed(6)}]<br>`;
+                    }
+                    html += `&nbsp;&nbsp;• Error = ${iter.error.toExponential(4)}<br><br>`;
+                } else if (method === 'newton' || method === 'modified-newton') {
+                    html += `&nbsp;&nbsp;• xₙ = ${iter.x.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• f(xₙ) = ${iter.fx.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• f'(xₙ) = ${iter.fpx.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• xₙ₊₁ = ${iter.x.toFixed(6)} - (${iter.fx.toFixed(6)}) / (${iter.fpx.toFixed(6)}) = ${iter.xNew.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• Error = |xₙ₊₁ - xₙ| = ${iter.error.toExponential(4)}<br><br>`;
+                } else if (method === 'secant') {
+                    html += `&nbsp;&nbsp;• xₙ₋₁ = ${iter.x0.toFixed(6)}, xₙ = ${iter.x1.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• f(xₙ₋₁) = ${iter.fx0.toFixed(6)}, f(xₙ) = ${iter.fx1.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• xₙ₊₁ = ${iter.x2.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• Error = ${iter.error.toExponential(4)}<br><br>`;
+                } else if (method === 'fixed-point') {
+                    html += `&nbsp;&nbsp;• xₙ = ${iter.x.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• g(xₙ) = ${iter.gx.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• xₙ₊₁ = g(xₙ) = ${iter.gx.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• Error = ${iter.error.toExponential(4)}<br><br>`;
+                } else if (method === 'modified-secant') {
+                    html += `&nbsp;&nbsp;• xₙ = ${iter.x.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• f(xₙ) = ${iter.fx.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• xₙ₊₁ = ${iter.xNew.toFixed(6)}<br>`;
+                    html += `&nbsp;&nbsp;• Error = ${iter.error.toExponential(4)}<br><br>`;
+                }
+            }
+
+            if (result.iterations.length > 5) {
+                html += `<em>... (${result.iterations.length - 5} more iterations) ...</em><br><br>`;
+            }
+
+            let last = result.iterations[result.iterations.length-1];
+            html += `<strong>✅ Final Result:</strong> Root ≈ ${result.root.toFixed(8)} (after ${result.iterations.length} iterations)`;
+
+            document.getElementById('step-explain').innerHTML = html;
+        }
+
+        function toggleStepExplanation() {
+            let el = document.getElementById('step-explain');
+            el.classList.toggle('show');
+        }
+
+        // ============================================================
+        // COMPARISON FUNCTIONS
+        // ============================================================
+
+        function runComparison() {
+            let expr = document.getElementById('comp-func').value.trim();
+            let a = parseFloat(document.getElementById('comp-a').value);
+            let b = parseFloat(document.getElementById('comp-b').value);
+            let x0 = parseFloat(document.getElementById('comp-x0').value);
+            let tol = parseFloat(document.getElementById('comp-tol').value);
+
+            if (!expr) {
+                showError('compare-error', 'Please enter a function!');
+                return;
+            }
+
+            let testVal = MathEngine.evaluate(expr, 1);
+            if (isNaN(testVal)) {
+                showError('compare-error', 'Invalid function! Check syntax.');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('comparison-loading').classList.add('show');
+            document.getElementById('comparison-output').style.display = 'none';
+
+            setTimeout(() => {
+                // Run Bisection
+                let bisResult = bisectionMethod(expr, a, b, tol, 100);
+                // Run Newton
+                let newResult = newtonMethod(expr, x0, tol, 100);
+
+                document.getElementById('comparison-loading').classList.remove('show');
+
+                if (bisResult.error) {
+                    showError('compare-error', 'Bisection: ' + bisResult.error);
+                    return;
+                }
+                if (newResult.error) {
+                    showError('compare-error', 'Newton: ' + newResult.error);
+                    return;
+                }
+
+                document.getElementById('comparison-output').style.display = 'block';
+
+                // Bisection metrics
+                let bisIter = bisResult.iterations.length;
+                let bisErr = bisResult.iterations[bisIter-1].error;
+                document.getElementById('bisection-metrics').innerHTML = `
+                    <div class="metric-card success"><div class="metric-value">${bisResult.root.toFixed(8)}</div><div class="metric-label">Root</div></div>
+                    <div class="metric-card"><div class="metric-value">${bisIter}</div><div class="metric-label">Iterations</div></div>
+                    <div class="metric-card warning"><div class="metric-value">${bisErr.toExponential(3)}</div><div class="metric-label">Error</div></div>
+                    <div class="metric-card info"><div class="metric-value">${bisResult.time}ms</div><div class="metric-label">Time</div></div>
+                `;
+
+                // Newton metrics
+                let newIter = newResult.iterations.length;
+                let newErr = newResult.iterations[newIter-1].error;
+                document.getElementById('newton-metrics').innerHTML = `
+                    <div class="metric-card success"><div class="metric-value">${newResult.root.toFixed(8)}</div><div class="metric-label">Root</div></div>
+                    <div class="metric-card"><div class="metric-value">${newIter}</div><div class="metric-label">Iterations</div></div>
+                    <div class="metric-card warning"><div class="metric-value">${newErr.toExponential(3)}</div><div class="metric-label">Error</div></div>
+                    <div class="metric-card info"><div class="metric-value">${newResult.time}ms</div><div class="metric-label">Time</div></div>
+                `;
+
+                // Bisection table
+                let bisTableHtml = `<table><thead><tr><th>n</th><th>a</th><th>b</th><th>c</th><th>f(a)</th><th>f(b)</th><th>f(c)</th><th>Error</th></tr></thead><tbody>`;
+                bisResult.iterations.forEach(row => {
+                    bisTableHtml += `<tr><td>${row.n}</td><td>${row.a.toFixed(6)}</td><td>${row.b.toFixed(6)}</td><td>${row.c.toFixed(6)}</td><td>${row.fa.toFixed(6)}</td><td>${row.fb.toFixed(6)}</td><td>${row.fc.toFixed(6)}</td><td>${row.error.toExponential(3)}</td></tr>`;
+                });
+                bisTableHtml += '</tbody></table>';
+                document.getElementById('bisection-table-container').innerHTML = bisTableHtml;
+
+                // Newton table
+                let newTableHtml = `<table><thead><tr style="background:var(--accent-orange)"><th>n</th><th>xₙ</th><th>f(xₙ)</th><th>f'(xₙ)</th><th>xₙ₊₁</th><th>Error</th></tr></thead><tbody>`;
+                newResult.iterations.forEach(row => {
+                    newTableHtml += `<tr><td>${row.n}</td><td>${row.x.toFixed(6)}</td><td>${row.fx.toFixed(6)}</td><td>${row.fpx.toFixed(6)}</td><td>${row.xNew.toFixed(6)}</td><td>${row.error.toExponential(3)}</td></tr>`;
+                });
+                newTableHtml += '</tbody></table>';
+                document.getElementById('newton-table-container').innerHTML = newTableHtml;
+
+                // Draw comparison graph
+                drawComparisonGraph(expr, bisResult, newResult);
+
+                // Draw error comparison
+                drawCompErrorGraph(bisResult, newResult);
+
+                // Summary table
+                let fasterMethod = bisIter < newIter ? 'Bisection' : 'Newton-Raphson';
+                let moreAccurate = bisErr < newErr ? 'Bisection' : 'Newton-Raphson';
+                let fasterTime = parseFloat(bisResult.time) < parseFloat(newResult.time) ? 'Bisection' : 'Newton-Raphson';
+
+                document.getElementById('summary-table').innerHTML = `
+                    <thead><tr><th>Criteria</th><th style="background:var(--accent-blue)">🔵 Bisection</th><th style="background:var(--accent-orange)">🟠 Newton-Raphson</th><th>Winner</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td class="criteria">Formula</td>
+                            <td style="font-family:monospace;color:var(--accent-blue)">c = (a+b)/2</td>
+                            <td style="font-family:monospace;color:var(--accent-orange)">xₙ₊₁ = xₙ - f/f'</td>
+                            <td>—</td>
+                        </tr>
+                        <tr>
+                            <td class="criteria">Root Found</td>
+                            <td>${bisResult.root.toFixed(8)}</td>
+                            <td>${newResult.root.toFixed(8)}</td>
+                            <td>≈ Equal</td>
+                        </tr>
+                        <tr>
+                            <td class="criteria">Iterations</td>
+                            <td class="${bisIter <= newIter ? 'winner-highlight' : ''}">${bisIter}</td>
+                            <td class="${newIter <= bisIter ? 'winner-highlight' : ''}">${newIter}</td>
+                            <td class="winner-highlight">${fasterMethod} 🏆</td>
+                        </tr>
+                        <tr>
+                            <td class="criteria">Final Error</td>
+                            <td class="${bisErr <= newErr ? 'winner-highlight' : ''}">${bisErr.toExponential(4)}</td>
+                            <td class="${newErr <= bisErr ? 'winner-highlight' : ''}">${newErr.toExponential(4)}</td>
+                            <td class="winner-highlight">${moreAccurate} 🏆</td>
+                        </tr>
+                        <tr>
+                            <td class="criteria">Execution Time</td>
+                            <td>${bisResult.time}ms</td>
+                            <td>${newResult.time}ms</td>
+                            <td class="winner-highlight">${fasterTime} 🏆</td>
+                        </tr>
+                        <tr>
+                            <td class="criteria">Convergence Order</td>
+                            <td>Linear (1)</td>
+                            <td class="winner-highlight">Quadratic (2)</td>
+                            <td class="winner-highlight">Newton 🏆</td>
+                        </tr>
+                        <tr>
+                            <td class="criteria">Derivative Required?</td>
+                            <td class="winner-highlight">No ✅</td>
+                            <td>Yes ❌</td>
+                            <td class="winner-highlight">Bisection 🏆</td>
+                        </tr>
+                        <tr>
+                            <td class="criteria">Guaranteed Convergence?</td>
+                            <td class="winner-highlight">Yes ✅</td>
+                            <td>No ❌</td>
+                            <td class="winner-highlight">Bisection 🏆</td>
+                        </tr>
+                        <tr>
+                            <td class="criteria">Stability</td>
+                            <td class="winner-highlight">Very Stable</td>
+                            <td>Sensitive to x₀</td>
+                            <td class="winner-highlight">Bisection 🏆</td>
+                        </tr>
+                    </tbody>
+                `;
+
+            }, 800); // Simulate loading time
+        }
+
+        function drawComparisonGraph(expr, bisResult, newResult) {
+            let canvas = document.getElementById('comparisonGraph');
+            let ctx = canvas.getContext('2d');
+
+            canvas.width = canvas.parentElement.clientWidth - 32;
+            canvas.height = 350;
+
+            let W = canvas.width, H = canvas.height;
+            let pad = 50;
+            let isDark = !document.body.classList.contains('light-mode');
+
+            // Determine range
+            let allXvals = [];
+            bisResult.iterations.forEach(it => { allXvals.push(it.a, it.b, it.c); });
+            newResult.iterations.forEach(it => { allXvals.push(it.x, it.xNew); });
+
+            let xMin = Math.min(...allXvals) - 0.5;
+            let xMax = Math.max(...allXvals) + 0.5;
+
+            // Get function values
+            let points = [];
+            let yMin = Infinity, yMax = -Infinity;
+            for (let i = 0; i <= 300; i++) {
+                let x = xMin + (xMax-xMin)*i/300;
+                let y = MathEngine.evaluate(expr, x);
+                if (isFinite(y) && !isNaN(y)) {
+                    points.push({x, y});
+                    if (y < yMin) yMin = y;
+                    if (y > yMax) yMax = y;
+                }
+            }
+            let yr = yMax - yMin || 1;
+            yMin -= yr*0.15; yMax += yr*0.15;
+
+            function toX(x) { return pad + (x-xMin)/(xMax-xMin)*(W-2*pad); }
+            function toY(y) { return H - pad - (y-yMin)/(yMax-yMin)*(H-2*pad); }
+
+            // Background
+            ctx.fillStyle = isDark ? '#0f172a' : '#f8fafc';
+            ctx.fillRect(0, 0, W, H);
+
+            // Grid
+            ctx.strokeStyle = isDark ? '#1e293b' : '#e2e8f0';
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i <= 10; i++) {
+                let x = pad + (W-2*pad)*i/10;
+                ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, H-pad); ctx.stroke();
+                let y = pad + (H-2*pad)*i/10;
+                ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W-pad, y); ctx.stroke();
+            }
+
+            // X axis
+            if (yMin <= 0 && yMax >= 0) {
+                ctx.strokeStyle = isDark ? '#64748b' : '#94a3b8';
+                ctx.lineWidth = 1.5;
+                let y0 = toY(0);
+                ctx.beginPath(); ctx.moveTo(pad, y0); ctx.lineTo(W-pad, y0); ctx.stroke();
+            }
+
+            // Function curve
+            ctx.strokeStyle = isDark ? '#64748b' : '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            let started = false;
+            for (let p of points) {
+                let cx = toX(p.x), cy = toY(p.y);
+                if (cy > pad && cy < H-pad) {
+                    if (!started) { ctx.moveTo(cx, cy); started = true; }
+                    else ctx.lineTo(cx, cy);
+                } else started = false;
+            }
+            ctx.stroke();
+
+            // Bisection approximation points (blue)
+            ctx.fillStyle = '#3b82f6';
+            bisResult.iterations.forEach(it => {
+                let cx = toX(it.c);
+                let cy = toY(MathEngine.evaluate(expr, it.c));
+                if (cy > pad && cy < H-pad) {
+                    ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI*2); ctx.fill();
+                }
+            });
+
+            // Newton approximation points (orange)
+            ctx.fillStyle = '#f59e0b';
+            newResult.iterations.forEach(it => {
+                let cx = toX(it.xNew);
+                let cy = toY(MathEngine.evaluate(expr, it.xNew));
+                if (cy > pad && cy < H-pad) {
+                    ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI*2); ctx.fill();
+                }
+            });
+
+            // Root
+            let rootVal = bisResult.root;
+            let rcx = toX(rootVal), rcy = toY(0);
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath(); ctx.arc(rcx, rcy, 8, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(rcx, rcy, 4, 0, Math.PI*2); ctx.fill();
+
+            // Legend
+            ctx.font = 'bold 12px sans-serif';
+            // Blue legend
+            ctx.fillStyle = '#3b82f6';
+            ctx.fillRect(W-200, 15, 15, 15);
+            ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
+            ctx.fillText('Bisection', W-180, 27);
+            // Orange legend
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(W-200, 35, 15, 15);
+            ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
+            ctx.fillText('Newton-Raphson', W-180, 47);
+            // Red legend
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(W-200, 55, 15, 15);
+            ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
+            ctx.fillText('Root', W-180, 67);
+
+            // Title
+            ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
+            ctx.font = 'bold 14px sans-serif';
+            ctx.fillText('Convergence Comparison', pad, 25);
+        }
+
+        function drawCompErrorGraph(bisResult, newResult) {
+            let canvas = document.getElementById('compErrorGraph');
+            let ctx = canvas.getContext('2d');
+
+            canvas.width = canvas.parentElement.clientWidth - 32;
+            canvas.height = 250;
+
+            let W = canvas.width, H = canvas.height;
+            let pad = 50;
+            let isDark = !document.body.classList.contains('light-mode');
+
+            let bisErrors = bisResult.iterations.map(it => it.error);
+            let newErrors = newResult.iterations.map(it => it.error);
+
+            let maxN = Math.max(bisErrors.length, newErrors.length);
+            let allErrors = [...bisErrors, ...newErrors].filter(e => e > 0);
+            let maxErr = Math.max(...allErrors);
+            let minErr = Math.min(...allErrors) || 1e-15;
+
+            let logMax = Math.log10(maxErr);
+            let logMin = Math.log10(minErr);
+            if (logMax === logMin) logMin = logMax - 1;
+
+            function toX(i) { return pad + i/(maxN-1) * (W-2*pad); }
+            function toY(err) {
+                if (err <= 0) err = minErr;
+                let logE = Math.log10(err);
+                return H - pad - (logE - logMin)/(logMax - logMin) * (H-2*pad);
+            }
+
+            ctx.fillStyle = isDark ? '#0f172a' : '#f8fafc';
+            ctx.fillRect(0, 0, W, H);
+
+            // Grid
+            ctx.strokeStyle = isDark ? '#1e293b' : '#e2e8f0';
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i <= maxN; i++) {
+                let x = pad + (W-2*pad)*i/maxN;
+                ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, H-pad); ctx.stroke();
+            }
+
+            // Bisection error line (blue)
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let i = 0; i < bisErrors.length; i++) {
+                let x = toX(i), y = toY(bisErrors[i]);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            // Points
+            ctx.fillStyle = '#3b82f6';
+            for (let i = 0; i < bisErrors.length; i++) {
+                ctx.beginPath(); ctx.arc(toX(i), toY(bisErrors[i]), 3, 0, Math.PI*2); ctx.fill();
+            }
+
+            // Newton error line (orange)
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let i = 0; i < newErrors.length; i++) {
+                let x = toX(i), y = toY(newErrors[i]);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.fillStyle = '#f59e0b';
+            for (let i = 0; i < newErrors.length; i++) {
+                ctx.beginPath(); ctx.arc(toX(i), toY(newErrors[i]), 3, 0, Math.PI*2); ctx.fill();
+            }
+
+            // Legend
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillStyle = '#3b82f6'; ctx.fillRect(W-200, 15, 15, 15);
+            ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b'; ctx.fillText('Bisection', W-180, 27);
+            ctx.fillStyle = '#f59e0b'; ctx.fillRect(W-200, 35, 15, 15);
+            ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b'; ctx.fillText('Newton-Raphson', W-180, 47);
+
+            ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
+            ctx.font = 'bold 14px sans-serif';
+            ctx.fillText('Error Convergence (log scale)', pad, 25);
+
+            ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+            ctx.font = '11px sans-serif';
+            ctx.fillText('Iteration →', W/2-25, H-5);
+        }
+
+        // ============================================================
+        // INITIALIZATION
+        // ============================================================
+
+        updateFormFields();
+
+        // Handle window resize for graphs
+        window.addEventListener('resize', () => {
+            // Redraw will happen on next calculation
+        });
+    </script>
+
+</body>
+</html>
